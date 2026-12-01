@@ -41,8 +41,11 @@ fastapi-backend/
 |── db_crud.py  (Standalone SQLAlchemy CRUD demonstration)
 
 |── test_fastapi_app.py  (Automated API tests)
+
 |── requirements.txt  (Project dependencies)
+
 |── .gitignore
+
 |── README.md
 
 
