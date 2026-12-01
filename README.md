@@ -29,15 +29,15 @@ Technology Stack:
 Project Structure:
 
 fastapi-backend/
-├── fastapi_app.py  (FastAPI application and API endpoints)
-├── database.py  (Database engine and session configuration)
-├── models.py  (SQLAlchemy database models)
-├── init_db.py  (Database initialization)
-├── db_crud.py  (Standalone SQLAlchemy CRUD demonstration)
-├── test_fastapi_app.py  (Automated API tests)
-├── requirements.txt  (Project dependencies)
-├── .gitignore
-└── README.md
+|── fastapi_app.py  (FastAPI application and API endpoints)
+|── database.py  (Database engine and session configuration)
+|── models.py  (SQLAlchemy database models)
+|── init_db.py  (Database initialization)
+|── db_crud.py  (Standalone SQLAlchemy CRUD demonstration)
+|── test_fastapi_app.py  (Automated API tests)
+|── requirements.txt  (Project dependencies)
+|── .gitignore
+|── README.md
 
 
 Installation and Setup:
