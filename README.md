@@ -29,7 +29,6 @@ Technology Stack:
 Project Structure:
 
 fastapi-backend/
-│
 ├── fastapi_app.py  (FastAPI application and API endpoints)
 ├── database.py  (Database engine and session configuration)
 ├── models.py  (SQLAlchemy database models)
