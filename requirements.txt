@@ -1,6 +1,7 @@
-
 fastapi
 uvicorn
 sqlalchemy
 httpx2
-
+pwdlib[argon2]
+PyJWT
+Email-validator
