@@ -1,101 +1,187 @@
-FastAPI Backend (A simple CRUD Application)
+**FastAPI Backend (A simple CRUD Application)**
 
 A backend application built using **FastAPI, SQLAlchemy and SQLite**, developed as a practical project to learn backend engineering, REST API development, database integration and automated testing.
 
-Features:
+It started as a simple CRUD application and has gradually evolved to include database integration, user registration, password hashing and JWT-based authentication. The goal is to understand how backend applications are structured and how their different components work together.
 
-- RESTful CRUD operations for managing items
-- Request validation using Pydantic
-- SQLite database integration
-- SQLAlchemy ORM for database operations
-- Database session management using FastAPI dependencies
-- Automated API tests using `unittest`
-- Isolated in-memory databases for testing
+Features:-
 
-Technology Stack:
+**CRUD Operations**
+- Create, read, update and delete items.
+- REST API endpoints using FastAPI.
+- Request validation using Pydantic.
+- Appropriate HTTP status codes and error handling.
 
-| Technology | Purpose                                |
-|------------|----------------------------------------|
-| Python     | Backend programming language           |
-| FastAPI    | REST API framework                     |
-| SQLAlchemy | ORM and database operations            |
-| SQLite     | Relational database                    |
-| Pydantic   | Request validation and response models |
-| Uvicorn    | ASGI server                            |
-| HTTPX      | API testing client                     |
-| unittest   | Automated testing                      |
+**Database Integration**
+- SQLite for persistent data storage.
+- SQLAlchemy ORM for database operations.
+- Database models and session management.
+- Separate in-memory databases for testing.
 
+**User Authentication**
+- User registration with email validation.
+- Password hashing using Argon2.
+- Password verification during login.
+- JWT-based authentication using PyJWT.
+- Access tokens with a 30-minute expiry.
+- Protected user profile endpoint.
+- Handling of duplicate accounts, invalid credentials and expired tokens.
 
-Project Structure:
+**Testing**
+- Automated tests using Python's `unittest`.
+- CRUD and authentication endpoint testing.
+- Password hashing and JWT validation tests.
+- Database isolation testing.
 
+Tech Stack:-
+
+| Technology      | Usage               |
+|-----------------|---------------------|
+| Python          | Backend development |
+| FastAPI         | API development     |
+| SQLAlchemy      | Database ORM        |
+| SQLite          | Database            |
+| Pydantic        | Data validation     |
+| pwdlib (Argon2) | Password hashing    |
+| PyJWT           | JWT authentication  |
+| Uvicorn         | Development server  |
+| unittest        | Automated testing   | 
+
+Project Structure:-
+
+```text
 fastapi-backend/
+│
+├── fastapi_app.py       # FastAPI application and endpoints
+├── auth.py              # Password hashing and JWT utilities
+├── database.py          # Database configuration and sessions
+├── models.py            # SQLAlchemy models
+├── init_db.py           # Database initialization
+├── db_crud.py           # Standalone SQLAlchemy CRUD demo
+├── test_fastapi_app.py  # Automated tests
+├── requirements.txt     # Project dependencies
+├── .gitignore
+└── README.md
+```
 
-|── fastapi_app.py  (FastAPI application and API endpoints)
+Getting Started:-
 
-|── database.py  (Database engine and session configuration)
+### 1. Clone the repository
 
-|── models.py  (SQLAlchemy database models)
+```bash
+git clone https://github.com/AyusH-SikriwaX/Fastapi_Backend-Simple_CRUD.git
 
-|── init_db.py  (Database initialization)
+cd Fastapi_Backend-Simple_CRUD
+```
 
-|── db_crud.py  (Standalone SQLAlchemy CRUD demonstration)
+### 2. Create and activate a virtual environment
 
-|── test_fastapi_app.py  (Automated API tests)
+```bash
+python3 -m venv .venv
 
-|── requirements.txt  (Project dependencies)
+source .venv/bin/activate
+```
 
-|── .gitignore
+### 3. Install dependencies
 
-|── README.md
+```bash
+pip install -r requirements.txt
+```
 
+### 4. Configure the JWT secret
 
-Installation and Setup:
+Generate a secret key:
 
-  1. Clone the repository: git clone <YOUR_GITHUB_REPOSITORY_URL>
-                           cd fastapi-backend
+```bash
+openssl rand -hex 32
+```
 
-  2. Create a virtual environment: python3 -m venv .venv
-  Activate it(macOS/Linux): source .venv/bin/activate
+Set it as an environment variable:
 
-  3. Install dependencies: pip install -r requirements.txt
+```bash
+export SECRET_KEY="your-generated-secret-key"
+```
 
+Keep this key private. Do not commit it to the repository.
 
-Running the Application:
+### 5. Initialize the database
 
-Start the development server: uvicorn fastapi_app:app --reload
+```bash
+python init_db.py
+```
 
-The application runs locally at: `http://127.0.0.1:8000`
+### 6. Start the application
 
-Interactive API documentation: `http://127.0.0.1:8000/docs`
+```bash
+uvicorn fastapi_app:app --reload
+```
 
+The API will be available at:
 
-API Endpoints:
+- API: http://127.0.0.1:8000
+- Swagger documentation: http://127.0.0.1:8000/docs
 
-| Method | Endpoint           | Description             |
-|--------|--------------------|-------------------------|
-| POST   | `/items`           | Create an item          |
-| GET    | `/items`           | Retrieve all items      |
-| GET    | `/items/{item_id}` | Retrieve an item by ID  |
-| PUT    | `/items/{item_id}` | Update an existing item |
-| DELETE | `/items/{item_id}` | Delete an item          |
+## API Endpoints
 
+### Item CRUD
 
-Running Tests:
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/items` | Create an item |
+| GET | `/items` | Get all items |
+| GET | `/items/{item_id}` | Get an item by ID |
+| PUT | `/items/{item_id}` | Update an item |
+| DELETE | `/items/{item_id}` | Delete an item |
 
-Execute the automated test suite: python -m unittest -v test_fastapi_app
+### Authentication
 
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/auth/register` | Register a new user |
+| POST | `/auth/login` | Login and receive an access token |
+| GET | `/users/me` | Get the current user's profile |
 
-The test suite currently contains 11 tests covering:
+### How authentication works
 
-- Item creation and retrieval
-- Item updates and deletion
-- Request validation
-- Invalid and missing resources
-- Database isolation between application instances
+1. A user registers with an email address and password.
+2. The password is hashed using Argon2 before being stored.
+3. The user logs in using their credentials.
+4. The backend verifies the password and generates a JWT.
+5. The client sends the token in the Authorization header when accessing protected endpoints.
+6. FastAPI validates the token and identifies the user.
 
+Authorization header:
 
-Project Status:
+```text
+Authorization: Bearer <access_token>
+```
 
-Current stage: FastAPI CRUD API with persistent SQLite storage and automated testing.
+Currently, `/users/me` is protected by authentication. The item CRUD endpoints are still public; restricting items to their respective owners is planned for a future milestone.
 
-This project is actively being developed as part of a practical backend engineering learning journey.
+## Running Tests
+
+Run the complete test suite:
+
+```bash
+python -m unittest -v test_fastapi_app
+```
+
+The current test suite contains 20 tests:
+
+- 11 tests covering CRUD operations and database behaviour.
+- 9 tests covering registration, login, password hashing and JWT authentication.
+
+## Development Progress
+
+| Milestone | What was implemented |
+|---|---|
+| v1.0 | FastAPI CRUD operations, Pydantic validation, SQLite and SQLAlchemy integration |
+| v2.0 | User registration, Argon2 password hashing, JWT authentication and automated authentication tests |
+
+## What's Next?
+
+The next step is to implement user-specific authorization so that each authenticated user can access and manage only their own resources.
+
+Other planned improvements include PostgreSQL, database migrations, API architecture improvements, Docker, CI/CD and deployment.
+
+This project is a work in progress, and I'll continue updating it as I implement and learn new backend concepts.
