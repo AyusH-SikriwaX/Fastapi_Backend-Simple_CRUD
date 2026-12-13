@@ -166,21 +166,23 @@ Run the complete test suite:
 python -m unittest -v test_fastapi_app
 ```
 
-The current test suite contains 20 tests:
+The current test suite contains 26 tests:
 
 - 11 tests covering CRUD operations and database behaviour.
 - 9 tests covering registration, login, password hashing and JWT authentication.
+- 6 user specific authorization tests
 
 ## Development Progress
 
 | Milestone | What was implemented |
 |---|---|
-| v1.0 | FastAPI CRUD operations, Pydantic validation, SQLite and SQLAlchemy integration |
-| v2.0 | User registration, Argon2 password hashing, JWT authentication and automated authentication tests |
+| v1.0.0 | FastAPI CRUD operations, Pydantic validation, SQLite and SQLAlchemy integration |
+| v2.0.0 | User registration, Argon2 password hashing, JWT authentication and automated authentication tests |
+| v2.1.0 | User-specific item ownership, authenticated CRUD endpoints, ownership validation and cross-user access protection |
 
 ## What's Next?
 
-The next step is to implement user-specific authorization so that each authenticated user can access and manage only their own resources.
+We'll move towards separating the application into routers, services, schemas and database models instead of keeping everything in fastapi_app.py
 
 Other planned improvements include PostgreSQL, database migrations, API architecture improvements, Docker, CI/CD and deployment.
 
