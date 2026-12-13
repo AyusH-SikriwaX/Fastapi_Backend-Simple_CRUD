@@ -1,12 +1,11 @@
 
-from sqlalchemy import String
+from sqlalchemy import String, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database import Base
 
 
 class ItemDB(Base):
-
     __tablename__ = "items"
 
     id: Mapped[int] = mapped_column(
@@ -23,6 +22,14 @@ class ItemDB(Base):
         String,
         nullable=True
     )
+
+    # Foreign key connecting each item to its owner
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False,
+        index=True
+    )
+
 
 class UserDB(Base):
     __tablename__ = "users"

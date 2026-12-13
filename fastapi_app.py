@@ -1,21 +1,38 @@
 
 from fastapi import FastAPI, HTTPException, Response, Depends
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator
+)
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+import jwt
 
 from database import Base, engine, SessionLocal
 from models import ItemDB, UserDB
 
-import jwt
-
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from auth import hash_password, verify_password, create_access_token, decode_access_token
+from auth import (
+    hash_password,
+    verify_password,
+    create_access_token,
+    decode_access_token
+)
 
 
 # Create database tables if they do not already exist
 Base.metadata.create_all(bind=engine)
 
+
+# --------------------------------------------------
+# PYDANTIC MODELS
+# --------------------------------------------------
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -60,21 +77,31 @@ class Item(BaseModel):
     name: str
     description: str | None = None
 
+
 bearer_scheme = HTTPBearer(auto_error=False)
 
+
+# --------------------------------------------------
+# APPLICATION FACTORY
+# --------------------------------------------------
+
 def create_app(session_factory=SessionLocal) -> FastAPI:
+
     app = FastAPI(title="Item CRUD API")
 
     # Create and close a database session for each request
     def get_db():
         db = session_factory()
+
         try:
             yield db
         finally:
             db.close()
 
+    # --------------------------------------------------
+    # REGISTRATION
+    # --------------------------------------------------
 
-    # REGISTER
     @app.post(
         "/auth/register",
         response_model=UserPublic,
@@ -84,6 +111,7 @@ def create_app(session_factory=SessionLocal) -> FastAPI:
         user_input: UserCreate,
         db: Session = Depends(get_db)
     ):
+
         # Check whether the email is already registered
         existing_user = db.scalar(
             select(UserDB).where(
@@ -109,7 +137,10 @@ def create_app(session_factory=SessionLocal) -> FastAPI:
 
         return user
 
+    # --------------------------------------------------
     # LOGIN
+    # --------------------------------------------------
+
     @app.post(
         "/auth/login",
         response_model=TokenResponse
@@ -118,6 +149,7 @@ def create_app(session_factory=SessionLocal) -> FastAPI:
         credentials: UserLogin,
         db: Session = Depends(get_db)
     ):
+
         # Find the user by email
         user = db.scalar(
             select(UserDB).where(
@@ -144,13 +176,17 @@ def create_app(session_factory=SessionLocal) -> FastAPI:
 
         return TokenResponse(access_token=access_token)
 
+    # --------------------------------------------------
     # AUTHENTICATION DEPENDENCY
+    # --------------------------------------------------
+
     def get_current_user(
         credentials: HTTPAuthorizationCredentials | None = Depends(
             bearer_scheme
         ),
         db: Session = Depends(get_db)
     ):
+
         if credentials is None:
             raise HTTPException(
                 status_code=401,
@@ -160,7 +196,6 @@ def create_app(session_factory=SessionLocal) -> FastAPI:
 
         try:
             payload = decode_access_token(credentials.credentials)
-
             user_id = int(payload["sub"])
 
         except (
@@ -186,21 +221,36 @@ def create_app(session_factory=SessionLocal) -> FastAPI:
 
         return user
 
-    # GET CURRENT USER — PROTECTED ENDPOINT
+    # --------------------------------------------------
+    # CURRENT USER PROFILE
+    # --------------------------------------------------
+
     @app.get("/users/me", response_model=UserPublic)
     def get_my_profile(
         current_user: UserDB = Depends(get_current_user)
     ):
         return current_user
 
+    # --------------------------------------------------
+    # CREATE ITEM
+    # --------------------------------------------------
 
-    # CREATE
-    @app.post("/items", response_model=Item, status_code=201)
+    @app.post(
+        "/items",
+        response_model=Item,
+        status_code=201
+    )
     def create_item(
         item_input: ItemInput,
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        current_user: UserDB = Depends(get_current_user)
     ):
-        item = ItemDB(**item_input.model_dump())
+
+        # Associate the new item with the logged-in user
+        item = ItemDB(
+            **item_input.model_dump(),
+            user_id=current_user.id
+        )
 
         db.add(item)
         db.commit()
@@ -208,15 +258,43 @@ def create_app(session_factory=SessionLocal) -> FastAPI:
 
         return item
 
-    # READ ALL
-    @app.get("/items", response_model=list[Item])
-    def list_items(db: Session = Depends(get_db)):
-        return db.scalars(select(ItemDB)).all()
+    # --------------------------------------------------
+    # READ ALL ITEMS
+    # --------------------------------------------------
 
-    # READ ONE
+    @app.get("/items", response_model=list[Item])
+    def list_items(
+        db: Session = Depends(get_db),
+        current_user: UserDB = Depends(get_current_user)
+    ):
+
+        # Retrieve only items owned by the current user
+        items = db.scalars(
+            select(ItemDB).where(
+                ItemDB.user_id == current_user.id
+            )
+        ).all()
+
+        return items
+
+    # --------------------------------------------------
+    # READ ONE ITEM
+    # --------------------------------------------------
+
     @app.get("/items/{item_id}", response_model=Item)
-    def get_item(item_id: int, db: Session = Depends(get_db)):
-        item = db.get(ItemDB, item_id)
+    def get_item(
+        item_id: int,
+        db: Session = Depends(get_db),
+        current_user: UserDB = Depends(get_current_user)
+    ):
+
+        # Find the item only if it belongs to the current user
+        item = db.scalar(
+            select(ItemDB).where(
+                ItemDB.id == item_id,
+                ItemDB.user_id == current_user.id
+            )
+        )
 
         if item is None:
             raise HTTPException(
@@ -226,14 +304,25 @@ def create_app(session_factory=SessionLocal) -> FastAPI:
 
         return item
 
-    # UPDATE
+    # --------------------------------------------------
+    # UPDATE ITEM
+    # --------------------------------------------------
+
     @app.put("/items/{item_id}", response_model=Item)
     def update_item(
         item_id: int,
         item_input: ItemInput,
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        current_user: UserDB = Depends(get_current_user)
     ):
-        item = db.get(ItemDB, item_id)
+
+        # Find the item only if it belongs to the current user
+        item = db.scalar(
+            select(ItemDB).where(
+                ItemDB.id == item_id,
+                ItemDB.user_id == current_user.id
+            )
+        )
 
         if item is None:
             raise HTTPException(
@@ -249,10 +338,24 @@ def create_app(session_factory=SessionLocal) -> FastAPI:
 
         return item
 
-    # DELETE
+    # --------------------------------------------------
+    # DELETE ITEM
+    # --------------------------------------------------
+
     @app.delete("/items/{item_id}", status_code=204)
-    def delete_item(item_id: int, db: Session = Depends(get_db)):
-        item = db.get(ItemDB, item_id)
+    def delete_item(
+        item_id: int,
+        db: Session = Depends(get_db),
+        current_user: UserDB = Depends(get_current_user)
+    ):
+
+        # Find the item only if it belongs to the current user
+        item = db.scalar(
+            select(ItemDB).where(
+                ItemDB.id == item_id,
+                ItemDB.user_id == current_user.id
+            )
+        )
 
         if item is None:
             raise HTTPException(
